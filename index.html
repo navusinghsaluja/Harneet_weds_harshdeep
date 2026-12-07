@@ -46,13 +46,13 @@
 .gate-opening{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:26px 14px;background:radial-gradient(ellipse at 50% 38%,#a8794d 0,#4a2638 56%,#1d101d 100%);isolation:isolate}
 .gate-glow{position:absolute;inset:0;background:radial-gradient(ellipse at center,#f8dca52b 0,transparent 58%);pointer-events:none}
 .gate-arch{width:min(720px,94vw);height:min(620px,70svh);min-height:430px;position:relative;display:flex;overflow:hidden;border:9px ridge #c99b57;border-radius:48% 48% 8px 8px / 22% 22% 8px 8px;box-shadow:0 22px 55px #100812aa,inset 0 0 0 5px #f1d59a;perspective:1400px;background:linear-gradient(#e5bd78,#78472e)}
-.gate-title{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;color:#f9e4b7;text-shadow:0 3px 12px #26101d;transition:opacity 1s ease .5s,transform 1.2s ease .4s}
+.gate-title{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;color:#f9e4b7;text-shadow:0 3px 12px #26101d;opacity:0;transform:scale(.96);transition:none;z-index:3}
 .gate-title h1{font:clamp(48px,8vw,78px)/1.05 'Great Vibes',cursive;margin:14px 0;color:#fff0cb}.gate-title h1 span{display:block;font:italic 21px 'Cormorant Garamond',serif;letter-spacing:5px;text-transform:uppercase;margin:8px 0}.gate-khanda{font-size:42px;color:#f5d18b}.gate-small{font-size:15px;letter-spacing:2px;text-transform:uppercase}
-.gate-leaf{position:absolute;z-index:2;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#4b251d 0,#9a6235 8%,#d2a35d 13%,#6d3c27 18%,#a16a3d 24%),linear-gradient(135deg,#e6bd78,#704027);border:7px ridge #e5c17e;box-shadow:inset 0 0 0 7px #5e3827,inset 0 0 0 11px #d9ae6b;display:grid;place-items:center;transform-style:preserve-3d;transition:transform 2.8s cubic-bezier(.2,.72,.18,1)}
+.gate-leaf{position:absolute;z-index:2;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#4b251d 0,#9a6235 8%,#d2a35d 13%,#6d3c27 18%,#a16a3d 24%),linear-gradient(135deg,#e6bd78,#704027);border:7px ridge #e5c17e;box-shadow:inset 0 0 0 7px #5e3827,inset 0 0 0 11px #d9ae6b;display:grid;place-items:center;transform-style:preserve-3d;transition:transform 3s cubic-bezier(.2,.72,.18,1)}
 .gate-left{left:0;transform-origin:left center;border-radius:45% 0 0 0}.gate-right{right:0;transform-origin:right center;border-radius:0 45% 0 0}
 .gate-leaf:before{content:"";position:absolute;inset:17px;border:3px double #e8c77f;border-radius:42% 42% 4px 4px;box-shadow:inset 0 0 35px #2b151b88}
 .gate-carving{position:relative;color:#f3d18d;font-size:48px;line-height:1.8;text-align:center;text-shadow:0 2px 8px #24101a;opacity:.9}
-.gate-opening.doors-open .gate-left{transform:rotateY(-112deg)}.gate-opening.doors-open .gate-right{transform:rotateY(112deg)}.gate-opening.doors-open .gate-title{opacity:0;transform:scale(1.08)}.gate-opening.doors-open{min-height:48svh;transition:min-height 2.8s ease}.gate-opening.doors-open .gate-arch{transition:transform 2.8s ease,opacity 2.8s ease;transform:scale(.88);opacity:.28}
+.gate-opening.doors-open .gate-left{transform:rotateY(-112deg)}.gate-opening.doors-open .gate-right{transform:rotateY(112deg)}.gate-opening.title-visible .gate-title{opacity:1;transform:scale(1)}.gate-opening.doors-open{min-height:100svh}.gate-opening.doors-open .gate-arch{transform:scale(1);opacity:1}
 .scroll-invitation{display:grid;place-items:center;max-height:0;overflow:hidden;opacity:0;padding:0 14px;background:linear-gradient(180deg,#f3e0c2,#fff8ec);transition:max-height 4s cubic-bezier(.18,.72,.2,1),opacity 1.5s ease,padding 1.8s ease}
 .scroll-invitation.reveal{max-height:2300px;opacity:1;padding:52px 14px 64px}
 .scroll-wrap{width:min(850px,96vw);filter:drop-shadow(0 20px 26px #4a2c2a30);transform:translateY(-18px);transform-origin:top;opacity:.1;transition:transform 2.8s cubic-bezier(.18,.75,.2,1),opacity 1.5s ease}
@@ -120,23 +120,55 @@ const hint=document.getElementById('scrollHint');
 const scrollInvitation=document.getElementById('scrollInvitation');
 let opened=false, resumeOnReturn=false, musicStarted=false;
 
-openButton.addEventListener('click', async ()=>{
+const gateLeft=document.querySelector('.gate-left');
+const gateRight=document.querySelector('.gate-right');
+
+function revealNamesAfterDoorsOpen(){
+  opening.classList.add('title-visible');
+  hint.textContent='With the blessings of Waheguru';
+
+  // Hold the fully open gates and visible invitation title for 3 seconds.
+  window.setTimeout(()=>{
+    scrollInvitation.classList.add('reveal');
+    scrollInvitation.scrollIntoView({behavior:'smooth',block:'start'});
+    openButton.style.display='none';
+  }, 3000);
+}
+
+openButton.addEventListener('click', ()=>{
   if(opened) return;
   opened=true;
   openButton.disabled=true;
   openButton.textContent='Opening the royal gates…';
+  hint.textContent='Opening the royal gates…';
+
+  // Wait for BOTH door leaves to finish their 1.5-second transform.
+  // The title appears immediately after the second leaf completes.
+  const completedLeaves = new Set();
+  let sequenceFinished = false;
+  const finishGateOpening = ()=>{
+    if(sequenceFinished) return;
+    sequenceFinished=true;
+    window.clearTimeout(fallbackTimer);
+    gateLeft.removeEventListener('transitionend', onGateLeafEnd);
+    gateRight.removeEventListener('transitionend', onGateLeafEnd);
+    revealNamesAfterDoorsOpen();
+  };
+  const onGateLeafEnd = (event)=>{
+    if(event.propertyName !== 'transform') return;
+    completedLeaves.add(event.currentTarget);
+    if(completedLeaves.size === 2) finishGateOpening();
+  };
+
+  gateLeft.addEventListener('transitionend', onGateLeafEnd);
+  gateRight.addEventListener('transitionend', onGateLeafEnd);
   opening.classList.add('doors-open');
-  hint.textContent='Harneet Weds Harshdeep';
-  // Start audio only from this explicit guest gesture (browser autoplay requirement).
-  try { await audio.play(); musicStarted=true; }
-  catch(err) { hint.textContent='Your invitation is opening'; }
-  // Let the slow gate animation finish, then pause briefly before the parchment appears.
-  window.setTimeout(()=>{
-    hint.textContent='With the blessings of Waheguru';
-    scrollInvitation.classList.add('reveal');
-    scrollInvitation.scrollIntoView({behavior:'smooth',block:'start'});
-    openButton.style.display='none';
-  }, 3100);
+
+  // Music runs independently and cannot delay the visual sequence.
+  audio.play().then(()=>{ musicStarted=true; }).catch(()=>{});
+
+  // Safety fallback in case a browser doesn't dispatch transitionend.
+  const fallbackTimer=window.setTimeout(finishGateOpening, 3400);
 });
 
 document.addEventListener('visibilitychange',()=>{
